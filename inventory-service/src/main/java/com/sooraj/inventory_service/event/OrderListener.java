@@ -16,7 +16,7 @@ public class OrderListener {
 
     private final InventoryService inventoryService;
     private final MedicineRepository medicineRepository;
-    private final KafkaTemplate<String, StockReserved> kafkaTemplate;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @KafkaListener(topics = "order-created")
     public void onOrderCreated(OrderCreated event) {
@@ -28,6 +28,8 @@ public class OrderListener {
         );
 
         if(!reserved) {
+            kafkaTemplate.send("stock-rejected", String.valueOf(event.orderId()), new StockRejected(event.orderId()));
+
             return;
         }
 
@@ -36,5 +38,10 @@ public class OrderListener {
         BigDecimal amount = medicine.getPrice().multiply(BigDecimal.valueOf(event.quantity()));
 
         kafkaTemplate.send("stock-reserved", String.valueOf(event.orderId()), new StockReserved(event.orderId(), amount));
+    }
+
+    @KafkaListener(topics = "payment-failed")
+    public void onPaymentFailed(PaymentFailed event) {
+        inventoryService.release(event.orderId());
     }
 }

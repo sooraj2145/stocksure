@@ -24,4 +24,23 @@ public class PaymentListener {
             order.setStatus(OrderStatus.CONFIRMED);
         }
     }
+
+    @KafkaListener(topics = "stock-rejected")
+    @Transactional
+    public void onStockRejected(StockRejected event) {
+        Order order = orderRepository.findById(event.orderId()).orElseThrow();
+
+        if(order.getStatus() == OrderStatus.PENDING){
+            order.setStatus(OrderStatus.CANCELLED);
+        }
+    }
+
+    @KafkaListener(topics = "payment-failed")
+    @Transactional
+    public void onPaymentFailed(PaymentFailed event) {
+        Order order = orderRepository.findById(event.orderId()).orElseThrow();
+        if(order.getStatus() == OrderStatus.PENDING){
+            order.setStatus(OrderStatus.CANCELLED);
+        }
+    }
 }
