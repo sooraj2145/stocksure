@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,5 +53,19 @@ class InventoryServiceTest {
         inventoryService.release(orderId);
         assertEquals(10, stockOf(id));
 
+    }
+
+    @Test
+    void onlyOneCanReserveTheLastStrip() {
+        Long id = addMedicine(1);
+        long base = System.nanoTime();
+
+        long successes = IntStream.range(0,10)
+                .parallel()
+                .filter(i -> inventoryService.reserve(base + i, id, 1))
+                .count();
+
+        assertEquals(1, successes);
+        assertEquals(0, stockOf(id));
     }
 }
